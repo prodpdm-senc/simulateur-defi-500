@@ -234,10 +234,11 @@
       latitude: STATIONS.map(s => s.lat).join(','), longitude: STATIONS.map(s => s.lon).join(','),
       hourly: 'temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,snowfall',
       forecast_days: 12, timeformat: 'unixtime', timezone: 'GMT', wind_speed_unit: 'kmh' });
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`), js = await res.json();
-    if (!res.ok || js.error) throw new Error('Prévisions indisponibles : ' + (js.reason || res.status));
-    const arr = Array.isArray(js) ? js : [js];
-    outlookW = { source: 'Open-Meteo (prévisions)', st: arr.map((a, i) => ({ ...STATIONS[i], h: a.hourly })) }; outlookAt = Date.now();
+    let r;
+    try { r = await fetchOpenMeteo(`https://api.open-meteo.com/v1/forecast?${q}`); }
+    catch (e) { throw new Error('Prévisions indisponibles : ' + (e.message || e)); }
+    const arr = Array.isArray(r.js) ? r.js : [r.js];
+    outlookW = { source: 'Open-Meteo (prévisions)' + noteCopie(r.copie), st: arr.map((a, i) => ({ ...STATIONS[i], h: a.hourly })) }; outlookAt = Date.now();
     return outlookW;
   }
   function snapshotWeatherRaw() {
@@ -289,6 +290,31 @@
     });
   }
 
+  // Open-Meteo (service gratuit) répond parfois 503 « overloaded » ou 429 : on réessaie quelques fois,
+  // puis on se rabat sur la dernière réponse réussie pour la même requête (copie gardée 12 h dans le navigateur).
+  async function fetchOpenMeteo(url) {
+    const cle = 'evrm-om:' + url, attentes = [800, 2000, 4500];
+    let derniere = null;
+    for (let essai = 0; essai <= attentes.length; essai++) {
+      try {
+        const res = await fetch(url), js = await res.json();
+        if (res.ok && !js.error) {
+          try { localStorage.setItem(cle, JSON.stringify({ t: Date.now(), js })); } catch (e) {}
+          return { js, copie: null };
+        }
+        derniere = new Error(js.reason || res.status);
+        if (res.status !== 429 && res.status < 500) break;   // erreur de requête : inutile de réessayer
+      } catch (e) { derniere = e; }
+      if (essai < attentes.length) await new Promise(r => setTimeout(r, attentes[essai] + Math.random() * 400));
+    }
+    try {
+      const c = JSON.parse(localStorage.getItem(cle) || 'null');
+      if (c && Date.now() - c.t < 12 * 3600e3) return { js: c.js, copie: c.t };
+    } catch (e) {}
+    throw derniere;
+  }
+  const noteCopie = t => t ? ` — copie du ${new Date(t).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (service momentanément surchargé)` : '';
+
   async function fetchWeather(departMs) {
     if (window.EVRM_ARTIFACT) return snapshotWeather(departMs);
     const d0 = new Date(departMs), d1 = new Date(departMs + 36 * 3600e3);
@@ -301,11 +327,11 @@
       hourly: 'temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,snowfall',
       start_date: ymd(new Date(departMs - 3600e3)), end_date: ymd(d1), timeformat: 'unixtime', timezone: 'GMT', wind_speed_unit: 'kmh',
     });
-    const res = await fetch(`${base}?${q}`);
-    const js = await res.json();
-    if (!res.ok || js.error) throw new Error('Météo indisponible : ' + (js.reason || res.status));
-    const arr = Array.isArray(js) ? js : [js];
-    return { source: archive ? 'Open-Meteo (archives ERA5)' : 'Open-Meteo (prévisions/analyses)', st: arr.map((a, i) => ({ ...STATIONS[i], h: a.hourly })) };
+    let r;
+    try { r = await fetchOpenMeteo(`${base}?${q}`); }
+    catch (e) { throw new Error('Météo indisponible : ' + (e.message || e) + '. Réessaie dans une minute ou passe en météo manuelle.'); }
+    const arr = Array.isArray(r.js) ? r.js : [r.js];
+    return { source: (archive ? 'Open-Meteo (archives ERA5)' : 'Open-Meteo (prévisions/analyses)') + noteCopie(r.copie), st: arr.map((a, i) => ({ ...STATIONS[i], h: a.hourly })) };
   }
   function snapshotWeather(departMs) {
     const S0 = window.WX_SNAPSHOT;
