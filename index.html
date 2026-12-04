@@ -6,6 +6,9 @@
 <title>Simulateur Défi 500 km | Plus de Millage</title>
 <meta name="description" content="Simulateur d'autonomie pour le trajet du Défi 500 km de Plus de Millage : LaSalle → Lévis (sortie 314) → retour, à 110 km/h (509 km), selon les cotes RNCan.">
 <link rel="canonical" href="https://simulateur.plusdemillage.com/">
+<link rel="alternate" hreflang="fr-CA" href="https://simulateur.plusdemillage.com/">
+<link rel="alternate" hreflang="en-CA" href="https://simulateur.plusdemillage.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://simulateur.plusdemillage.com/">
 <meta property="og:title" content="Simulateur Défi 500 km | Plus de Millage">
 <meta property="og:description" content="Simulateur d'autonomie pour le trajet du Défi 500 km de Plus de Millage : LaSalle → Lévis (sortie 314) → retour, à 110 km/h (509 km), selon les cotes RNCan.">
 <meta property="og:type" content="website">
@@ -226,6 +229,7 @@ svg text{fill:var(--muted);font-size:11px;font-family:Inter,system-ui,sans-serif
     <div class="sub">2600 rue Léger (LaSalle) → A-20 Est sortie 314 (Lévis) → retour · 110 km/h sur l'autoroute</div>
   </div>
   <div class="spacer"></div>
+  <a class="btn" id="langsw" href="/en/" hreflang="en" lang="en" aria-label="English version" title="English version">EN</a>
   <button class="btn" id="resetOrder" type="button" hidden title="Remettre les cartes dans leur ordre d'origine">Ordre des cartes par défaut</button>
   <a class="btn gmaps" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/2600+Rue+L%C3%A9ger,+LaSalle,+QC+H8N+2V9/46.7247128,-71.2780197/2600+Rue+L%C3%A9ger,+LaSalle,+QC+H8N+2V9/"><span class="long">Itinéraire </span>Google Maps ↗</a>
 </header>
@@ -334,6 +338,7 @@ svg text{fill:var(--muted);font-size:11px;font-family:Inter,system-ui,sans-serif
 <script src="data/rncan.js?v=9f7e429e" charset="utf-8"></script>
 <script src="data/route.js?v=c527ce88" charset="utf-8"></script>
 <script src="sim.js?v=10bbe8f0" charset="utf-8"></script>
-<script src="app.js?v=e48683d1" charset="utf-8"></script>
+<script src="i18n.js?v=67d92eb6" charset="utf-8"></script>
+<script src="app.js?v=283c6c02" charset="utf-8"></script>
 </body>
 </html>
