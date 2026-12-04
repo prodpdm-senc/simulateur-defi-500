@@ -3,6 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const ROUTE = window.ROUTE, S = window.EVSim;
+  const EN = !!(window.EVI18N && window.EVI18N.en), LOC = EN ? 'en-CA' : 'fr-CA';   // langue de l'interface (voir i18n.js)
 
   // ---------- Cartes réorganisables : poignée à glisser (ordinateur), flèches ▲▼ (tactile), ordre mémorisé dans le navigateur ----------
   const Order = (() => {
@@ -271,7 +272,7 @@
     const ok = rows.filter(x => x.r.feasible);
     const best = ok.length ? ok.reduce((a, b) => b.r.totalH < a.r.totalH - 1 / 60 || (Math.abs(b.r.totalH - a.r.totalH) <= 1 / 60 && b.r.per100Trip < a.r.per100Trip) ? b : a) : null;
     const tMin = Math.min(...ok.map(x => x.r.totalH)), tMax = Math.max(...ok.map(x => x.r.totalH));
-    const dayFmt = ms => new Date(ms).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' });
+    const dayFmt = ms => new Date(ms).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' });
     const bar = h => { const w = tMax > tMin ? 25 + 75 * (h - tMin) / (tMax - tMin) : 60; return `<div style="height:8px;border-radius:4px;background:var(--c-aero);opacity:.55;width:${w}%"></div>`; };
     box.innerHTML = `<h2>Les 10 prochains jours · départ à ${pad(hh)} h ${pad(mm)}</h2>
       <div class="tw"><table><thead><tr><th>Jour</th><th>Temp.</th><th>Vent</th><th>Conso</th><th>Autonomie ${opts.speedHwy} km/h</th><th>Recharges</th><th>Temps total</th><th style="width:18%"></th><th></th></tr></thead><tbody>
@@ -313,7 +314,7 @@
     } catch (e) {}
     throw derniere;
   }
-  const noteCopie = t => t ? ` — copie du ${new Date(t).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (service momentanément surchargé)` : '';
+  const noteCopie = t => t ? ` — copie du ${new Date(t).toLocaleString(LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (service momentanément surchargé)` : '';
 
   async function fetchWeather(departMs) {
     if (window.EVRM_ARTIFACT) return snapshotWeather(departMs);
@@ -337,7 +338,7 @@
     const S0 = window.WX_SNAPSHOT;
     if (!S0) throw new Error('Aucun instantané météo dans cette version. Passe en météo manuelle.');
     const T = S0.st[0].h.time, t0 = T[0] * 1000, t1 = T[T.length - 1] * 1000;
-    const fmt = ms => new Date(ms).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' });
+    const fmt = ms => new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
     if (departMs < t0 || departMs + 8 * 3600e3 > t1)
       throw new Error(`L'instantané météo couvre du ${fmt(t0)} au ${fmt(t1 - 8 * 3600e3)} (pris le ${S0.fetched}). Choisis une date dans cette période ou passe en météo manuelle.`);
     return { source: `Open-Meteo, instantané du ${S0.fetched}`, st: S0.st };
@@ -390,12 +391,12 @@
   }
 
   // ---------- Rendu ----------
-  const f1 = x => x.toLocaleString('fr-CA', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-  const f0 = x => Math.round(x).toLocaleString('fr-CA');
+  const f1 = x => x.toLocaleString(LOC, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const f0 = x => Math.round(x).toLocaleString(LOC);
   const hm = min => `${Math.floor(min / 60)} h ${pad(Math.round(min % 60))}`;
   const hmShort = min => `${Math.floor(min / 60)}h${pad(Math.round(min % 60))}`;
-  const clock = ms => { const d = new Date(ms); return `${pad(d.getHours())} h ${pad(d.getMinutes())}`; };
-  const compass = deg => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(deg / 45) % 8];
+  const clock = ms => { const d = new Date(ms); return EN ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${pad(d.getHours())} h ${pad(d.getMinutes())}`; };
+  const compass = deg => (EN ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'])[Math.round(deg / 45) % 8];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function render(veh, r, opts, W) {
@@ -449,7 +450,7 @@
         <div class="card"><h2>Où va l'énergie</h2>
           <div class="bar">${parts.filter(p => p[1] > 0.05).map(p => `<div title="${p[0]}" style="width:${Math.max(0, p[1]) / ptot * 100}%;background:${p[2]}"></div>`).join('')}</div>
           <table style="margin-top:10px"><tbody>${parts.map(p => `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${p[2]};margin-right:6px"></i>${p[0]}</td><td style="text-align:right">${f1(p[1])} kWh</td><td style="text-align:right;color:var(--muted)">${f0(p[1] / ptot * 100)} %</td></tr>`).join('')}</tbody></table>
-          <p class="note">Densité de l'air moyenne ${avgRho(r).toFixed(3).replace(".", ",")} kg/m³ · batterie utilisable ${f1(r.capUsable)} kWh à ${f1(r.Tavg)} °C (${f1(veh.batteryKwh)} kWh à 10 °C et plus)</p>
+          <p class="note">Densité de l'air moyenne ${EN ? avgRho(r).toFixed(3) : avgRho(r).toFixed(3).replace(".", ",")} kg/m³ · batterie utilisable ${f1(r.capUsable)} kWh à ${f1(r.Tavg)} °C (${f1(veh.batteryKwh)} kWh à 10 °C et plus)</p>
         </div>
         <div class="card"><h2>Ligne pour le tableau Défi 500 km</h2>
           <div class="tw"><table><tbody>${['Véhicule', 'Saison pneus', 'Capacité (kWh)', 'Pmax (kW)', '# recharges', 'Temps recharge', 'Vitesse moy.', 'Vmoy. + recharge', 'Conso (kWh/100 km)', 'Temps total', 'Temp. ext', 'Route'].map((h, i) => `<tr><td class="note">${h}</td><td><b>${esc(defiCells[i])}</b></td></tr>`).join('')}</tbody></table></div>
@@ -670,7 +671,7 @@
     $('wxauto').style.display = wxMode === 'auto' ? '' : 'none'; $('wxmanual').style.display = wxMode === 'manual' ? '' : 'none';
   });
   if (window.EVRM_ARTIFACT && window.WX_SNAPSHOT) {
-    const T = window.WX_SNAPSHOT.st[0].h.time, f = ms => new Date(ms).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' });
+    const T = window.WX_SNAPSHOT.st[0].h.time, f = ms => new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
     $('wxauto').textContent = `Instantané Open-Meteo pris le ${window.WX_SNAPSHOT.fetched} (modèles GEM d'Environnement Canada, GFS, ECMWF) : température, vent à 10 m, pression, humidité et précipitations à l'heure de passage, en 10 points du trajet. Dates possibles : du ${f(T[0] * 1000)} au ${f(T[T.length - 1] * 1000 - 8 * 3600e3)}.`;
   }
   Order.apply(document.querySelector('aside')); Order.applyFolds(document.querySelector('footer')); Order.syncReset();

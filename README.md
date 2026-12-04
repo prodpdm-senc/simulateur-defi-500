@@ -11,3 +11,9 @@ rue Léger (LaSalle) → A-20 Est, sortie 314 (Lévis) → retour, à 110 km/h s
 - Carte : © contributeurs d'OpenStreetMap.
 
 Site statique (HTML/JS, aucune compilation).
+
+## Version anglaise
+
+`/en/` : même application, interface traduite à l'affichage par `i18n.js` (tables de traduction exactes et expressions régulières).
+`scripts/build_en.py` génère `en/index.html` à partir de `index.html` (balise `<base href="/">`, `lang="en-CA"`, métadonnées et liens traduits).
+Après toute modification de `index.html`, relancer `python3 scripts/build_en.py`. Tout nouveau texte affiché doit aussi être ajouté dans `i18n.js`.
