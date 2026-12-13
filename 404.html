@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<title>Simulateur Défi 500 km : nouvelle adresse</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://plusdemillage.com/simulateur/">
+<script>
+  // Les anciennes adresses (/ et /en/) mènent à la page équivalente sur plusdemillage.com/simulateur/
+  var en = /^\/en(\/|$)/.test(location.pathname);
+  location.replace('https://plusdemillage.com/simulateur/' + (en ? 'en/' : '') + location.search + location.hash);
+</script>
+<meta http-equiv="refresh" content="0; url=https://plusdemillage.com/simulateur/">
+</head>
+<body>
+<p>Le Simulateur Défi 500 km a déménagé : <a href="https://plusdemillage.com/simulateur/">plusdemillage.com/simulateur/</a>
+(<a href="https://plusdemillage.com/simulateur/en/" lang="en">English version</a>).</p>
+</body>
+</html>
